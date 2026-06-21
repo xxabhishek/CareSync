@@ -55,7 +55,17 @@ class User extends Authenticatable
             Hospital::class,
             'hospital_doctor',
             'doctor_id',
-            'hospital_id'
+            'hospital_id','assigned_doctor_id'
         );
+    }
+
+    public function assignedDoctor()
+    {
+        return $this->belongsTo(User::class, 'assigned_doctor_id');
+    }
+
+    public function assistants()
+    {
+        return $this->hasMany(User::class, 'assigned_doctor_id');
     }
 }

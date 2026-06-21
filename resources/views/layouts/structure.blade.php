@@ -78,20 +78,21 @@
 
 <body class="jtAJHOc7mn7b4IKRO59D">
     <div id="global-loader">
-    <div class="loader-wrapper">
+        <div class="loader-wrapper">
 
-        <div class="hospital-logo">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 14c1.49 -1.46 3 -3.21 3 -5.5a5.5 5.5 0 0 0 -9.5 -3.5a5.5 5.5 0 0 0 -9.5 3.5c0 3.78 3.4 6.86 8.55 11.54l.95 .95l.95 -.94l.94 -.95"></path>
-                <path d="M3.5 9h6l1 -2l2 4l1 -2h6.5"></path>
-            </svg>
-        </div>
+            <div class="hospital-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path
+                        d="M19 14c1.49 -1.46 3 -3.21 3 -5.5a5.5 5.5 0 0 0 -9.5 -3.5a5.5 5.5 0 0 0 -9.5 3.5c0 3.78 3.4 6.86 8.55 11.54l.95 .95l.95 -.94l.94 -.95">
+                    </path>
+                    <path d="M3.5 9h6l1 -2l2 4l1 -2h6.5"></path>
+                </svg>
+            </div>
 
-        <svg class="ecg" viewBox="0 0 300 100" role="img" aria-label="ECG heartbeat animation">
-            <title>ECG heartbeat</title>
-            <path
-                pathLength="100"
-                d="M0 50
+            <svg class="ecg" viewBox="0 0 300 100" role="img" aria-label="ECG heartbeat animation">
+                <title>ECG heartbeat</title>
+                <path pathLength="100" d="M0 50
                    L40 50
                    L60 50
                    L75 35
@@ -101,23 +102,23 @@
                    L120 40
                    L135 50
                    L300 50">
-            </path>
-            <circle class="ecg-dot" r="4"></circle>
-        </svg>
+                </path>
+                <circle class="ecg-dot" r="4"></circle>
+            </svg>
 
-        <h2>CareSync</h2>
-        <p>
-    Loading {{ ucfirst(str_replace('-', ' ', request()->segment(1))) }}...
-</p>
+            <h2>CareSync</h2>
+            <p>
+                Loading {{ ucfirst(str_replace('-', ' ', request()->segment(1))) }}...
+            </p>
 
-        <div class="dots">
-            <span></span>
-            <span></span>
-            <span></span>
+            <div class="dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+
         </div>
-
     </div>
-</div>
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-THQTXJ7" height="0" width="0"
             style="display:none;visibility:hidden"></iframe></noscript>
 

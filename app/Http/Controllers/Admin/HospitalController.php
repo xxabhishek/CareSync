@@ -14,14 +14,14 @@ class HospitalController extends Controller
 
     public function showLoginForm($slug)
     {
-        $hospital = Hospital::where('slug', $slug)->firstOrFail();
+        $hospital = Hospital::query()->where('slug', $slug)->firstOrFail();
 
         return view('auth.hospital-login', compact('hospital'));
     }
 
     public function login(Request $request, $slug)
     {
-        $hospital = Hospital::where('slug', $slug)->firstOrFail();
+        $hospital = Hospital::query()->where('slug', $slug)->firstOrFail();
 
         if (Auth::attempt([
             'email'       => $request->email,
@@ -115,7 +115,7 @@ class HospitalController extends Controller
     {
         // Detach all doctors first
         $hospital->doctors()->detach();
-        $hospital->delete();
+        $hospital->delete($hospital);
 
         return redirect()
             ->route('hospitals.index')

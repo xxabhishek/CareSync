@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Hospital;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,12 +24,13 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+
         $request->validate([
             'email'    => ['required', 'email'],
             'password' => ['required'],
         ]);
 
-        $user = \App\Models\User::where('email', $request->email)->first();
+        $user = User::query()->where('email', $request->email)->first();
 
         if (! $user) {
             return back()->withErrors([
@@ -37,46 +39,38 @@ class AuthenticatedSessionController extends Controller
         }
 
         // Doctor must login via hospital URL
-        if ($user->hasRole('Doctor')) {
+        // Doctor & Assistant must login via hospital URL
+        if (
+            $user->hasRole('Doctor') ||
+            $user->hasRole('Assistant') ||
+            $user->hasRole('Receptionist')
+        ) {
 
             if (! $request->filled('slug')) {
                 return back()->withErrors([
-                    'email' => 'Doctors must login using hospital URL.',
+                    'email' => 'Please login using your hospital login URL.',
                 ]);
             }
 
-            $hospital = Hospital::where('slug', $request->slug)->first();
+            $urlHospital = Hospital::query()->where('slug', $request->slug)->first();
 
-            // dd([
-            //     'slug'             => $request->slug,
-            //     'hospital'         => $hospital,
-            //     'user'             => $user,
-            //     'user_hospital_id' => $user->hospital_id ?? null,
-            // ]);
-
-            if (! $hospital) {
+            if (! $urlHospital) {
                 return back()->withErrors([
                     'email' => 'Invalid hospital login URL.',
                 ]);
             }
 
-            $isAssigned = $user->hospitals()
-                ->where('hospitals.id', $hospital->id)
-                ->exists();
+            $assignedHospital = $user->hospitals()->first();
 
-            if (! $isAssigned) {
+            if (! $assignedHospital) {
                 return back()->withErrors([
-                    'email' => 'You are not assigned to this hospital.',
+                    'email' => 'No hospital assigned to your account.',
                 ]);
             }
 
-            $assigned = $user->hospitals()
-                ->where('hospitals.id', $hospital->id)
-                ->exists();
-
-            if (! $assigned) {
+            if ($assignedHospital->slug !== $request->slug) {
                 return back()->withErrors([
-                    'email' => 'You are not assigned to this hospital.',
+                    'email' => 'You are not allowed to login to this hospital.',
                 ]);
             }
         }
@@ -92,14 +86,20 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        if ($user->hasRole('Doctor')) {
+        if (
+            $user->hasRole('Doctor') ||
+            $user->hasRole('Assistant') ||
+            $user->hasRole('Receptionist')
+        ) {
 
             $hospital = $user->hospitals()->first();
 
-            return redirect()->route(
-                'hospital.dashboard',
-                $hospital->slug
-            );
+            if ($hospital) {
+                return redirect()->route(
+                    'hospital.dashboard',
+                    ['slug' => $hospital->slug]
+                );
+            }
         }
 
         return redirect()->route('dashboard');
