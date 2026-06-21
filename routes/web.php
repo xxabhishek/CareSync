@@ -37,9 +37,8 @@ Route::get('/hospital/{slug}/dashboard', function ($slug) {
 Route::resource('roles', RoleController::class);
 Route::resource('permissions', PermissionController::class);
 Route::resource('patients', PatientController::class);
-Route::resource('hospitals', HospitalController::class);
+Route::resource('hospitals', HospitalController::class)->except(['show']);;
 Route::resource('users', UserController::class);
-Route::resource('hospitals', HospitalController::class);
 Route::get('hospitals/{id}/assign-doctors', [HospitalController::class, 'assignDoctors'])->name('hospitals.assign-doctors');
 Route::post('hospitals/{id}/assign-doctors', [HospitalController::class, 'saveDoctorAssignments'])->name('hospitals.save-doctors');
 

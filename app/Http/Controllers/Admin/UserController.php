@@ -1,15 +1,13 @@
 <?php
-
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
-use Illuminate\Support\Facades\Log;
 
 class UserController extends Controller
 {
@@ -27,13 +25,14 @@ class UserController extends Controller
      */
     public function create()
     {
-        // Get all roles from database
         $roles = Role::where('guard_name', 'web')->get();
 
-        // Get all permissions for reference (optional)
-        $permissions = Permission::where('guard_name', 'web')->get();
+        $doctors = User::role('Doctor')->get();
 
-        return view('admin.user.create', compact('roles', 'permissions'));
+        return view(
+            'admin.user.create',
+            compact('roles', 'doctors')
+        );
     }
 
     /**
@@ -43,23 +42,44 @@ class UserController extends Controller
     {
         try {
             $request->validate([
-                'name' => 'required|string|max:255',
-                'email' => 'required|email|unique:users,email',
-                'password' => 'required|string|min:8|confirmed',
-                'role' => 'required|exists:roles,name'
+                'name'               => 'required|string|max:255',
+                'email'              => 'required|email|unique:users,email',
+                'password'           => 'required|string|min:8|confirmed',
+                'role'               => 'required|exists:roles,name',
+
+                'assigned_doctor_id' => [
+                    Rule::requiredIf(
+                        in_array($request->role, ['Assistant', 'Receptionist'])
+                    ),
+                    'nullable',
+                    'exists:users,id',
+                ],
             ]);
 
             // Create user
             $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
+                'name'               => $request->name,
+                'email'              => $request->email,
+                'password'           => Hash::make($request->password),
+                'assigned_doctor_id' => $request->assigned_doctor_id,
+
             ]);
+            if (in_array($request->role, ['Assistant', 'Receptionist'])) {
+
+                $doctor = User::query()->find($request->assigned_doctor_id);
+
+                if ($doctor) {
+
+                    $hospitalIds = $doctor->hospitals()->pluck('hospitals.id');
+
+                    $user->hospitals()->sync($hospitalIds);
+                }
+            }
 
             // Find the role
             $role = Role::where('name', $request->role)
-                       ->where('guard_name', 'web')
-                       ->first();
+                ->where('guard_name', 'web')
+                ->first();
 
             if ($role) {
                 // Assign role to user
@@ -67,8 +87,8 @@ class UserController extends Controller
 
                 Log::info('User created successfully', [
                     'user_id' => $user->id,
-                    'email' => $user->email,
-                    'role' => $request->role
+                    'email'   => $user->email,
+                    'role'    => $request->role,
                 ]);
 
                 return redirect()
@@ -101,7 +121,18 @@ class UserController extends Controller
         // Get user's permissions (optional)
         $userPermissions = $user->getAllPermissions()->pluck('name')->toArray();
 
-        return view('admin.user.edit', compact('user', 'roles', 'userRole', 'userPermissions'));
+        $doctors = User::role('Doctor')->get();
+
+        return view(
+            'admin.user.edit',
+            compact(
+                'user',
+                'roles',
+                'userRole',
+                'userPermissions',
+                'doctors'
+            )
+        );
     }
 
     /**
@@ -111,18 +142,25 @@ class UserController extends Controller
     {
         try {
             $request->validate([
-                'name' => 'required|string|max:255',
-                'email' => [
+                'name'               => 'required|string|max:255',
+                'email'              => [
                     'required',
                     'email',
-                    Rule::unique('users')->ignore($user->id)
+                    Rule::unique('users')->ignore($user->id),
                 ],
-                'password' => 'nullable|string|min:8|confirmed',
-                'role' => 'required|exists:roles,name'
-            ]);
+                'password'           => 'nullable|string|min:8|confirmed',
+                'role'               => 'required|exists:roles,name',
 
+                'assigned_doctor_id' => [
+                    Rule::requiredIf(
+                        in_array($request->role, ['Assistant', 'Receptionist'])
+                    ),
+                    'nullable',
+                    'exists:users,id',
+                ],
+            ]);
             $data = [
-                'name' => $request->name,
+                'name'  => $request->name,
                 'email' => $request->email,
             ];
 
@@ -132,10 +170,38 @@ class UserController extends Controller
 
             $user->update($data);
 
+            if (in_array($request->role, ['Assistant', 'Receptionist'])) {
+
+                $doctor = User::query()->find($request->assigned_doctor_id);
+
+                if ($doctor) {
+
+                    $user->assigned_doctor_id = $doctor->id;
+
+                    // copy doctor's hospital
+                    $hospital = $doctor->hospitals()->first();
+
+                    if ($hospital) {
+
+                        // attach hospital to assistant/receptionist
+                        $user->hospitals()->sync([$hospital->id]);
+
+                    }
+
+                    $user->save();
+                }
+
+            } else {
+
+                $user->assigned_doctor_id = null;
+                $user->hospitals()->detach();
+                $user->save();
+            }
+
             // Find the role
             $role = Role::where('name', $request->role)
-                       ->where('guard_name', 'web')
-                       ->first();
+                ->where('guard_name', 'web')
+                ->first();
 
             if ($role) {
                 // Sync roles (removes all existing roles and assigns the new one)
@@ -143,8 +209,8 @@ class UserController extends Controller
 
                 Log::info('User updated successfully', [
                     'user_id' => $user->id,
-                    'email' => $user->email,
-                    'role' => $request->role
+                    'email'   => $user->email,
+                    'role'    => $request->role,
                 ]);
 
                 return redirect()
@@ -171,7 +237,7 @@ class UserController extends Controller
         try {
             // Remove all roles before deleting
             $user->syncRoles([]);
-            $user->delete();
+            $user->delete($user);
 
             Log::info('User deleted successfully', ['user_id' => $user->id]);
 
